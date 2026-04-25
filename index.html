@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <title>Matatu 🃏</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- ══ LOBBY ════════════════════════════════════ -->
+<div id="screen-lobby" class="screen active">
+  <div class="lobby-bg"></div>
+  <div class="lobby-inner">
+    <div class="lobby-logo">
+      <div class="logo-suits"><span class="rs">♥</span><span class="bs">♠</span><span class="rs">♦</span><span class="bs">♣</span></div>
+      <h1 class="game-title">MATATU</h1>
+      <p class="tagline">The Classic Card Game</p>
+    </div>
+    <div class="lobby-card">
+      <input id="player-name" type="text" maxlength="16" placeholder="Your name…" autocomplete="off"/>
+      <div class="mode-select">
+        <button class="mode-btn active" data-mode="classic">
+          <span class="mode-icon">🎮</span>
+          <span class="mode-label">Classic</span>
+          <span class="mode-desc">First to empty hand</span>
+        </button>
+        <button class="mode-btn" data-mode="elimination">
+          <span class="mode-icon">💀</span>
+          <span class="mode-label">Elimination</span>
+          <span class="mode-desc">Score-based, last wins</span>
+        </button>
+      </div>
+      <div class="lobby-actions">
+        <button class="btn-primary" id="btn-create">Create Room</button>
+        <div class="divider"><span>or join</span></div>
+        <div class="join-row">
+          <input id="room-code-input" type="text" maxlength="6" placeholder="Room code…" autocomplete="off"/>
+          <button class="btn-secondary" id="btn-join">Join</button>
+        </div>
+      </div>
+      <div id="lobby-error" class="error-msg hidden"></div>
+    </div>
+    <div class="lobby-hints">
+      <span>8&amp;J = Play again (2P) · Skip/Reverse (3-6P)</span>
+      <span>7[random] = CUT (hand≤25) · A♠ = Block penalty</span>
+      <span>Joker = next card matches joker color</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ WAITING ROOM ══════════════════════════════ -->
+<div id="screen-waiting" class="screen">
+  <div class="waiting-inner">
+    <button class="btn-home" id="btn-home-waiting">← Home</button>
+    <div class="room-info">
+      <span class="room-label">Room Code</span>
+      <span id="display-room-code" class="room-code-display">????</span>
+      <button class="btn-copy" id="btn-copy-code">📋</button>
+    </div>
+    <div class="mode-badge" id="waiting-mode-badge">Classic</div>
+    <h2 class="waiting-title">Waiting for players…</h2>
+    <div id="players-list" class="players-list"></div>
+    <p class="waiting-hint">Need 2–6 players · Host starts game</p>
+    <button class="btn-primary" id="btn-start" style="display:none">Start Game 🚀</button>
+  </div>
+</div>
+
+<!-- ══ GAME SCREEN ════════════════════════════════ -->
+<div id="screen-game" class="screen">
+
+  <!-- Timer bar (full width, top) -->
+  <div class="timer-bar-wrap">
+    <div class="timer-fill" id="timer-bar"></div>
+    <span class="timer-text" id="timer-text"></span>
+  </div>
+
+  <!-- Topbar -->
+  <div class="game-topbar">
+    <div class="topbar-left">
+      <button class="btn-home-small" id="btn-home-game">⌂</button>
+      <span id="tb-room" class="tb-room">—</span>
+      <span id="tb-mode" class="tb-badge">Classic</span>
+    </div>
+    <div class="topbar-center" id="tb-message">—</div>
+    <div class="topbar-right">
+      <button class="btn-icon" id="btn-reactions-toggle">😊</button>
+    </div>
+  </div>
+
+  <!-- Opponents bar -->
+  <div id="opponents-area" class="opponents-area"></div>
+
+  <!-- Game table (center) -->
+  <div class="game-table">
+    <div id="direction-indicator" class="direction-indicator">↻</div>
+
+    <!-- Pending pickup -->
+    <div id="pickup-badge" class="pickup-badge hidden">
+      <span id="pickup-count">+0</span>
+      <span id="pickup-label">Pick up</span>
+    </div>
+
+    <!-- Piles -->
+    <div class="pile-area">
+      <!-- Draw pile -->
+      <div class="pile-wrap">
+        <div id="draw-pile" class="draw-pile" title="Click to draw">
+          <div class="deck-layers">
+            <div class="deck-l3"></div>
+            <div class="deck-l2"></div>
+            <div class="deck-l1"></div>
+          </div>
+          <span class="deck-count" id="deck-count">0</span>
+        </div>
+        <span class="pile-lbl">Draw</span>
+      </div>
+
+      <!-- Cut card indicator -->
+      <div class="cut-indicator" id="cut-indicator">
+        <div class="cut-lbl">CUT</div>
+        <div class="cut-sym" id="cut-sym">7♥</div>
+      </div>
+
+      <!-- Discard pile (fan) -->
+      <div class="pile-wrap">
+        <div id="discard-pile" class="discard-pile">
+          <div class="empty-pile-msg">Play first!</div>
+        </div>
+        <span class="pile-lbl">Discard</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating toast container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Suit picker overlay -->
+  <div id="suit-picker" class="suit-picker hidden">
+    <div class="suit-picker-inner">
+      <p>Choose a suit:</p>
+      <div class="suit-btns">
+        <button class="suit-btn hearts"   data-suit="hearts">♥ Hearts</button>
+        <button class="suit-btn spades"   data-suit="spades">♠ Spades</button>
+        <button class="suit-btn clubs"    data-suit="clubs">♣ Clubs</button>
+        <button class="suit-btn diamonds" data-suit="diamonds">♦ Diamonds</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error toast -->
+  <div id="error-toast" class="error-toast hidden"></div>
+
+  <!-- Player area (bottom) -->
+  <div class="player-area">
+    <div class="player-info-row">
+      <span id="my-name" class="my-name">You</span>
+      <span id="turn-indicator" class="turn-indicator hidden">YOUR TURN</span>
+      <span id="my-score" class="my-score hidden"></span>
+      <button id="btn-pass" class="btn-pass hidden">Pass →</button>
+    </div>
+    <!-- Scrollable hand wrapper -->
+    <div class="hand-scroll-wrap">
+      <div id="my-hand" class="my-hand"></div>
+    </div>
+  </div>
+
+  <!-- Reactions panel -->
+  <div id="reactions-panel" class="reactions-panel hidden">
+    <button class="reaction-btn" data-emoji="😂">😂</button>
+    <button class="reaction-btn" data-emoji="😭">😭</button>
+    <button class="reaction-btn" data-emoji="😡">😡</button>
+    <button class="reaction-btn" data-emoji="🔥">🔥</button>
+    <button class="reaction-btn" data-emoji="👏">👏</button>
+  </div>
+  <div id="reactions-container"></div>
+</div>
+
+<!-- ══ ROUND END ══════════════════════════════════ -->
+<div id="screen-round-end" class="screen">
+  <div class="end-inner">
+    <h2 class="end-title">Round Over!</h2>
+    <div id="round-scores" class="scores-list"></div>
+    <button class="btn-primary" id="btn-next-round" style="display:none">Next Round →</button>
+    <p id="next-round-wait" class="waiting-hint">Waiting for host…</p>
+  </div>
+</div>
+
+<!-- ══ GAME OVER ══════════════════════════════════ -->
+<div id="screen-gameover" class="screen">
+  <div class="gameover-inner">
+    <div class="trophy-anim">👑</div>
+    <h2 class="end-title" id="winner-title">Winner!</h2>
+    <div id="final-scores" class="scores-list"></div>
+    <button class="btn-primary" id="btn-play-again" style="display:none">Play Again</button>
+    <button class="btn-secondary" id="btn-home-gameover">Back to Home</button>
+    <p id="play-again-wait" class="waiting-hint hidden">Waiting for host…</p>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
